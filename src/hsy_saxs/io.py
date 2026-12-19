@@ -5,10 +5,13 @@ Every structure factor comes back with q in Å⁻¹, whatever its file used.
 
 import csv
 import gzip
+import math
+import re
 from dataclasses import dataclass
 from pathlib import Path
 
 import numpy as np
+from scipy.constants import Avogadro
 
 from hsy_saxs.hsy import HsyFluid, bjerrum_length, debye_length
 
@@ -17,7 +20,7 @@ _EXPERIMENT = DATA / "experimental" / "bpti"
 _SWEEP = DATA / "simulations" / "bpti" / "sweep"
 _CONDITIONS = DATA / "conditions"
 _NM_TO_ANGSTROM = 0.1  # q in nm⁻¹ -> Å⁻¹
-_PER_MOLAR = 6.02214076e23 / 1e27  # Å⁻³ per mol/L
+_PER_MOLAR = Avogadro * 1e-27  # Å⁻³ per mol/L
 
 
 @dataclass(frozen=True)
@@ -36,6 +39,8 @@ class Simulation:
     ----------
     structure_factor
         From the trajectory (Debyer) when available, else Faunus' on-the-fly S(q).
+    structure_factor_source
+        Which of the two it is.
     rdf
         (r in Å, g) of protein mass centres, unnormalized as Faunus wrote it.
     charge
@@ -45,27 +50,29 @@ class Simulation:
     """
 
     structure_factor: StructureFactor
+    structure_factor_source: str
     rdf: tuple[np.ndarray, np.ndarray]
     charge: float
     settings: dict[str, str]
 
 
-def experiment(mg_per_ml, treatment="smooth_5"):
+def experiment(c_mM, treatment="smooth_5"):
     """SAXS structure factor of BPTI at pH 4.0-4.1 without salt.
 
     Parameters
     ----------
-    mg_per_ml
-        Nominal concentration in the file name: 10, 40 or 101 (Table 1: 9.75, 39.9, 101).
+    c_mM
+        Protein concentration: 1.50, 6.12 or 15.5 mM (Table 1).
     treatment
         Form factor used to divide I(q): ``"smooth_5"`` (smoothed dilute
         measurement) or ``"crysol_3"`` (computed by CRYSOL from the crystal structure).
     """
-    path = _EXPERIMENT / f"bpti_sol_sq_{mg_per_ml}_{treatment}.tbl"
-    if not path.exists():
-        raise FileNotFoundError(f"{path.name}: available are 10, 40, 101 mg/mL")
-    q, s = np.loadtxt(path, unpack=True)
-    return StructureFactor(q * _NM_TO_ANGSTROM, s)
+    # Files are named by nominal mg/mL (10, 40, 101); Table 1 links it to mM.
+    w = float(_row("table1_saxs_samples.csv", "BPTI", c_mM)["w_mg_per_ml"])
+    for path in _EXPERIMENT.glob(f"bpti_sol_sq_*_{treatment}.tbl"):
+        if _close(float(path.name.split("_")[3]), w, rel=0.05):
+            return _structure_factor(path, _NM_TO_ANGSTROM)
+    raise FileNotFoundError(f"no SAXS data at {c_mM} mM ({w} mg/mL) with {treatment}")
 
 
 def simulation(c_mM, cutoff=5, epsilon=0.05):
@@ -80,36 +87,55 @@ def simulation(c_mM, cutoff=5, epsilon=0.05):
     epsilon
         LJ well depth, kT.
     """
-    stem = _SWEEP / f"pH4.1-N500-Cp{_molar(c_mM)}-cut{cutoff}-eps{epsilon}"
-    out = stem.with_name(stem.name + ".out.gz")
-    if not out.exists():
-        raise FileNotFoundError(f"no run {stem.name}")
-    debyer = stem.with_name(stem.name + ".debyer")
-    if debyer.exists():
-        q, s = np.loadtxt(debyer, unpack=True, comments="#")
-        sq = StructureFactor(q * _NM_TO_ANGSTROM, s)
+    runs = [
+        stem
+        for (c, cut, eps), stem in _sweep().items()
+        if _close(c, c_mM) and cut == cutoff and _close(eps, epsilon, rel=1e-9)
+    ]
+    if not runs:
+        raise FileNotFoundError(f"no run at {c_mM} mM, cut{cutoff}, eps{epsilon}")
+    stem = runs[0]
+
+    def file(suffix):
+        return stem.with_name(stem.name + suffix)
+
+    if file(".debyer").exists():
+        sq = _structure_factor(file(".debyer"), _NM_TO_ANGSTROM)
+        source = "trajectory (Debyer)"
     else:
-        sq = StructureFactor(
-            *np.loadtxt(stem.with_name(stem.name + ".debye"), unpack=True)
-        )
-    rdf = np.loadtxt(stem.with_name(stem.name + ".rdf"), unpack=True, comments="#")
+        sq = _structure_factor(file(".debye"))
+        source = "on the fly (Faunus)"
+    r, g = np.loadtxt(file(".rdf"), unpack=True, comments="#")
     return Simulation(
         structure_factor=sq,
-        rdf=(rdf[0], rdf[1]),
-        charge=_average_charge(out),
-        settings=_settings(stem.with_name(stem.name + ".input")),
+        structure_factor_source=source,
+        rdf=(r, g),
+        charge=_average_charge(file(".out.gz")),
+        settings=_settings(file(".input")),
     )
 
 
-def _molar(c_mM):
-    # File names carry mol/L as written by the run script.
-    names = {1.50: "0.001496", 6.12: "0.006122", 15.5: "0.0155"}
-    for value, name in names.items():
-        if abs(c_mM - value) < 0.05 * value:
-            return name
-    raise FileNotFoundError(
-        f"no runs at {c_mM} mM; available are {', '.join(map(str, names))}"
-    )
+_RUN_NAME = re.compile(r"pH4\.1-N500-Cp([\d.]+)-cut(\d+)-eps([\d.]+)\.out\.gz")
+
+
+def _sweep():
+    """Map (c in mM, cutoff, epsilon) to each run's path stem, from the file names."""
+    runs = {}
+    for path in _SWEEP.glob("*.out.gz"):
+        if match := _RUN_NAME.fullmatch(path.name):
+            key = (float(match[1]) * 1e3, int(match[2]), float(match[3]))
+            runs[key] = path.with_name(path.name.removesuffix(".out.gz"))
+    return runs
+
+
+def _structure_factor(path, q_scale=1.0):
+    q, s = np.loadtxt(path, unpack=True, comments="#")
+    return StructureFactor(q * q_scale, s)
+
+
+def _close(a, b, rel=0.01):
+    # Concentrations are rounded differently in tables and file names.
+    return math.isclose(a, b, rel_tol=rel)
 
 
 def _average_charge(path):
@@ -164,7 +190,7 @@ def _row(table, protein, c_mM=None):
     with (_CONDITIONS / table).open(encoding="utf-8") as f:
         for row in csv.DictReader(f):
             if row["protein"] == protein and (
-                c_mM is None or abs(float(row["c_mM"]) - c_mM) < 0.01 * c_mM
+                c_mM is None or _close(float(row["c_mM"]), c_mM)
             ):
                 return row
     raise KeyError(f"{protein} at {c_mM} mM not in {table}")

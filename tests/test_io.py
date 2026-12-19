@@ -6,7 +6,7 @@ from hsy_saxs.io import DATA, experiment, hsy_fluid, simulation
 
 
 def test_experiment_is_returned_in_inverse_angstrom():
-    sq = experiment(101)
+    sq = experiment(15.5)
     # first row of bpti_sol_sq_101_smooth_5.tbl: 0.0591850 nm^-1
     assert sq.q[0] == pytest.approx(0.00591850)
     assert sq.s[0] == pytest.approx(-1.4158997e-01)
@@ -14,14 +14,15 @@ def test_experiment_is_returned_in_inverse_angstrom():
 
 
 def test_experiment_offers_both_form_factor_treatments():
-    smooth, crysol = experiment(40, "smooth_5"), experiment(40, "crysol_3")
+    smooth, crysol = experiment(6.12, "smooth_5"), experiment(6.12, "crysol_3")
     assert len(smooth.q) == len(crysol.q)
     assert (smooth.s != crysol.s).any()
 
 
-def test_unknown_experiment_says_what_exists():
-    with pytest.raises(FileNotFoundError, match="10, 40, 101"):
-        experiment(55)
+def test_sample_without_saxs_file_raises():
+    # Table 1 lists 0.305 mM (1.99 mg/mL), but its S(q) was not preserved.
+    with pytest.raises(FileNotFoundError, match="1.99 mg/mL"):
+        experiment(0.305)
 
 
 def test_simulation_reports_charge_and_structure_factor():
@@ -32,11 +33,18 @@ def test_simulation_reports_charge_and_structure_factor():
     i = abs(run.structure_factor.q - 0.299836).argmin()
     assert run.structure_factor.s[i] == pytest.approx(0.999449)
     assert run.settings["lj_eps"] == "0.05"
+    assert run.structure_factor_source == "trajectory (Debyer)"
 
 
 def test_simulation_without_trajectory_s_uses_faunus_on_the_fly_s():
     run = simulation(1.50, cutoff=3, epsilon=0.025)
     assert run.structure_factor.q[0] == pytest.approx(0.05)
+    assert run.structure_factor_source == "on the fly (Faunus)"
+
+
+def test_simulation_matches_numbers_not_spelling():
+    # File name says eps1.0
+    assert simulation(15.5, cutoff=5, epsilon=1).settings["lj_eps"] == "1.0"
 
 
 def test_simulation_pair_correlation_is_raw_faunus_histogram():
@@ -63,9 +71,8 @@ def test_hsy_fluid_takes_the_paper_parameters():
 def test_salt_free_debye_lengths_agree_with_table_2():
     path = DATA / "conditions" / "table2_simulations.csv"
     with path.open(encoding="utf-8") as f:
-        rows = [
-            r for r in csv.DictReader(f) if r["protein"] != "Mb"
-        ]  # Mb SAXS had salt
+        # Mb SAXS had salt
+        rows = [r for r in csv.DictReader(f) if r["protein"] != "Mb"]
     for row in rows:
         fluid = hsy_fluid(row["protein"], float(row["c_mM"]))
         assert fluid.debye_length / 10 == pytest.approx(

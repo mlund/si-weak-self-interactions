@@ -1,4 +1,5 @@
 import csv
+from dataclasses import fields
 from itertools import groupby
 from pathlib import Path
 
@@ -38,13 +39,7 @@ def duello_cases():
     for name, group in groupby(rows, key=lambda r: r["case"]):
         group = list(group)
         first = group[0]
-        fluid = HsyFluid(
-            diameter=float(first["diameter"]),
-            volume_fraction=float(first["volume_fraction"]),
-            charge=float(first["charge"]),
-            debye_length=float(first["debye_length"]),
-            bjerrum_length=float(first["bjerrum_length"]),
-        )
+        fluid = HsyFluid(**{f.name: float(first[f.name]) for f in fields(HsyFluid)})
         q = [float(r["q"]) for r in group]
         s = [float(r["s"]) for r in group]
         cases.append(pytest.param(fluid, q, s, id=name))

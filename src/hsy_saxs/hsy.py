@@ -12,6 +12,10 @@ import math
 from dataclasses import dataclass
 
 import numpy as np
+from scipy.constants import Boltzmann, e, epsilon_0
+
+# e^2 / (4 pi eps0 k_B), Å K
+_BJERRUM_AT_UNIT_PERMITTIVITY = e**2 / (4 * math.pi * epsilon_0 * Boltzmann) * 1e10
 
 # Keeps phi* = phi/s^3 well inside the fluid range while Newton searches.
 _MAX_RESCALED_PHI = 0.5
@@ -70,8 +74,7 @@ def bjerrum_length(temperature):
     """
     t = temperature - 273.15
     permittivity = 87.740 - 0.40008 * t + 9.398e-4 * t**2 - 1.410e-6 * t**3
-    # e^2 / (4 pi eps0 k_B) in Å K
-    return 167_100.9 / (permittivity * temperature)
+    return _BJERRUM_AT_UNIT_PERMITTIVITY / (permittivity * temperature)
 
 
 def debye_length(
