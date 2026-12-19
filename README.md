@@ -64,9 +64,3 @@ uv run jupyter lab      # open notebooks/01-structure-factors.ipynb
 Code (`src/`, `tests/`, `notebooks/`) is under the [MIT license](LICENSE). Data, figures and
 text are under [CC BY 4.0](LICENSE-DATA). Please cite the article above.
 
-## Checklist - delete before publishing
-
-- [ ] Create the GitHub repository and make it public.
-- [ ] Activate the repository on https://zenodo.org (GitHub integration).
-- [ ] Create a GitHub release (SemVer); this triggers the Zenodo deposit.
-- [ ] Add the Zenodo concept-DOI badge (all versions) to the top of this README.
