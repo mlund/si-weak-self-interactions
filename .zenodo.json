@@ -1,0 +1,31 @@
+{
+    "title": "Supporting information for: Weak Self-Interactions of Globular Proteins Studied by Small-Angle X-ray Scattering and Structure-Based Modeling",
+    "description": "<p>Data and code behind Kaieda, Lund, Plivelic and Halle, J. Phys. Chem. B 118, 10111 (2014). Contents: small-angle X-ray scattering (SAXS) structure factors of BPTI at pH 4 without salt (MAX-lab beamline I911-4; measured by S. Kaieda, T. S. Plivelic and B. Halle); coarse-grained protein structures and Faunus Monte Carlo inputs and outputs for BPTI solutions; the paper's sample and simulation tables; and a tested Python implementation of the hard-sphere Yukawa structure factor in the MPB-RMSA, following the misprint-corrected equations in the paper's Supporting Information, with a notebook that reproduces the paper's comparison of experiment, simulation and theory.</p><p>Licenses: code (src/, tests/, notebooks/) is MIT; data, figures and text are CC-BY-4.0.</p>",
+    "creators": [
+        {
+            "name": "Lund, Mikael",
+            "affiliation": "Division of Theoretical Chemistry, Department of Chemistry, Lund University, Sweden",
+            "orcid": "0000-0001-8178-8175"
+        }
+    ],
+    "keywords": [
+        "small-angle X-ray scattering",
+        "structure factor",
+        "protein-protein interactions",
+        "Monte Carlo simulation",
+        "hard-sphere Yukawa fluid",
+        "mean spherical approximation",
+        "BPTI"
+    ],
+    "related_identifiers": [
+        {
+            "scheme": "doi",
+            "identifier": "10.1021/jp505809v",
+            "relation": "isSupplementTo",
+            "resource_type": "publication-article"
+        }
+    ],
+    "license": "CC-BY-4.0",
+    "access_right": "open",
+    "upload_type": "dataset"
+}

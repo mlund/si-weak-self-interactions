@@ -1,0 +1,39 @@
+# GitHub's "Cite this repository" reads this; Zenodo reads .zenodo.json instead, so keep both in sync.
+cff-version: 1.2.0
+message: "If you use this material, please cite the article below."
+title: "Supporting information for: Weak Self-Interactions of Globular Proteins Studied by Small-Angle X-ray Scattering and Structure-Based Modeling"
+type: dataset
+license: CC-BY-4.0
+authors:
+  - family-names: Lund
+    given-names: Mikael
+    affiliation: "Division of Theoretical Chemistry, Department of Chemistry, Lund University, Sweden"
+    orcid: "https://orcid.org/0000-0001-8178-8175"
+keywords:
+  - small-angle X-ray scattering
+  - structure factor
+  - protein-protein interactions
+  - Monte Carlo simulation
+  - hard-sphere Yukawa fluid
+  - mean spherical approximation
+  - BPTI
+preferred-citation:
+  type: article
+  title: "Weak Self-Interactions of Globular Proteins Studied by Small-Angle X-ray Scattering and Structure-Based Modeling"
+  doi: "10.1021/jp505809v"
+  journal: "The Journal of Physical Chemistry B"
+  year: 2014
+  volume: 118
+  issue: 34
+  start: 10111
+  end: 10119
+  authors:
+    - family-names: Kaieda
+      given-names: Shuji
+    - family-names: Lund
+      given-names: Mikael
+      orcid: "https://orcid.org/0000-0001-8178-8175"
+    - family-names: Plivelic
+      given-names: Tomás S.
+    - family-names: Halle
+      given-names: Bertil

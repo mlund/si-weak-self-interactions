@@ -1,0 +1,36 @@
+# Generated on Jul 20 2013 11:49:43 using 4.6.2
+atomlist                           manybody.json       
+cuboid_len                         821.799526211       # Cuboid sidelength (AA)
+dh_cutoff                          210.060197272       
+dh_ionicstrength                   0.005236            # Ionic strength (mol/l)
+dpion1                             10                  
+dpion2                             10                  
+dq                                 0.005               
+epsilon_r                          80                  # Dielectric constant
+eq_processfile                     manybody.json       
+g2g_cutoff                         244.060197272       
+lj_cutoff                          210.060197272       
+lj_eps                             0.025               
+loop_macrosteps                    10                  
+loop_microsteps                    1000                
+molecule1                          ../bpti.aam         
+molecule1_N                        500                 
+molecule2                          ../bpti.aam         
+molecule2_N                        0                   
+monopole_charge                    7.0                 
+monopole_radius                    17.                 
+nion1                              0                   
+nion2                              0                   
+npt_P                              0                   # NPT external pressure P/kT (mM)
+npt_dV                             0                   # NPT volume displacement parameter
+qmax                               0.4                 
+qmin                               0.05                
+swapmv_runfraction                 0.2                 
+temperature                        293                 # Absolute temperature (K)
+test_file                          manybody.test       
+test_stable                        1                   
+tion1                              Na                  
+tion2                              Cl                  
+transrot_rotdp                     6                   # Group rotational displacement (rad)
+transrot_runfraction               1                   
+transrot_transdp                   80                  # Group translationsal displacement (AA)

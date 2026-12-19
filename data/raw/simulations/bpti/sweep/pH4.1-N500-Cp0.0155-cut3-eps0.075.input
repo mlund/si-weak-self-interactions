@@ -1,0 +1,48 @@
+
+atomlist               manybody.json
+eq_processfile         manybody.json
+loop_macrosteps        10
+loop_microsteps        10000
+
+temperature            293     # Kelvin
+epsilon_r              80      # Water dielectric const
+dh_ionicstrength       0.05425   # mol/l
+dh_cutoff              39.1556977155
+g2g_cutoff             73.1556977155
+lj_cutoff              39.1556977155
+lj_eps                 0.075    # kT
+
+monopole_charge        7.0
+monopole_radius        17.
+
+cuboid_len             376.96339923 # Box side length Angstrom
+npt_P                  0       # mM
+npt_dV                 0       # log(dV)
+
+transrot_transdp       40     # Molecular translation parameter
+transrot_rotdp         1.5  # Molecular rotation parameter
+transrot_runfraction   1
+swapmv_runfraction     0.2     # Proton titration run fraction
+
+qmin                   0.05
+qmax                   0.4
+dq                     0.005
+
+# Molecular species - currently only two different kinds
+molecule1_N            500
+molecule1              ../bpti.aam
+molecule2_N            0
+molecule2              ../bpti.aam
+
+# Atomic species - add up to ten.
+tion1                  Na
+nion1                  0
+dpion1                 10
+
+tion2                  Cl
+nion2                  0
+dpion2                 10
+
+test_stable            yes
+test_file              manybody.test
+

@@ -1,0 +1,34 @@
+# Generated on Jul  9 2013 14:17:00 using 4.2.1 Compatible Apple LLVM 4.2 (clang-425.0.28)
+atomlist                           manybody.json       
+cuboid_len                         376.96339923        # Cuboid sidelength (AA)
+dh_cutoff                          39.1556977155       
+dh_ionicstrength                   0.05425             # Ionic strength (mol/l)
+dpion1                             10                  
+dpion2                             10                  
+dq                                 0.005               
+epsilon_r                          78.7                # Dielectric constant
+eq_processfile                     manybody.json       
+g2g_cutoff                         73.1556977155       
+lj_cutoff                          39.1556977155       
+lj_eps                             0.05                
+loop_macrosteps                    10                  
+loop_microsteps                    1000                
+molecule1                          ../bpti.aam         
+molecule1_N                        500                 
+molecule2                          ../bpti.aam         
+molecule2_N                        0                   
+nion1                              0                   
+nion2                              0                   
+npt_P                              0                   # NPT external pressure P/kT (mM)
+npt_dV                             0                   # NPT volume displacement parameter
+npt_runfraction                    0                   
+qmax                               0.4                 
+qmin                               0.05                
+swapmv_runfraction                 0.4                 
+temperature                        298                 # Absolute temperature (K)
+test_file                          manybody.test       
+test_stable                        1                   
+tion1                              Na                  
+tion2                              Cl                  
+transrot_rotdp                     6                   # Group rotational displacement (rad)
+transrot_transdp                   200                 # Group translationsal displacement (AA)
