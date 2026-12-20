@@ -18,6 +18,9 @@ dev = [
     "pytest>=8",
     "ruff>=0.12",
 ]
+figure = [
+    "pymupdf>=1.24,<2",
+]
 
 [build-system]
 requires = ["hatchling"]

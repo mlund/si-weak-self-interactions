@@ -1,4 +1,4 @@
-"""Readers for the BPTI SAXS and Monte Carlo data in ``data/raw``.
+"""Readers for the SAXS and Monte Carlo data in ``data/raw``.
 
 Every structure factor comes back with q in Å⁻¹, whatever its file used.
 """
@@ -19,6 +19,10 @@ DATA = Path(__file__).resolve().parents[2] / "data" / "raw"
 _EXPERIMENT = DATA / "experimental" / "bpti"
 _SWEEP = DATA / "simulations" / "bpti" / "sweep"
 _CONDITIONS = DATA / "conditions"
+DIGITIZED = DATA / "digitized"
+DRAFT_PDF = DATA / "draft-manuscript" / "jpcb2014-draft.pdf"
+# Published SI first: where a curve appears twice, the copies agree (tests).
+_SOURCES = ("SI Fig. S1", "draft Fig. 4", "draft Fig. 5")
 _NM_TO_ANGSTROM = 0.1  # q in nm⁻¹ -> Å⁻¹
 _PER_MOLAR = Avogadro * 1e-27  # Å⁻³ per mol/L
 
@@ -73,6 +77,84 @@ def experiment(c_mM, treatment="smooth_5"):
         if _close(float(path.name.split("_")[3]), w, rel=0.05):
             return _structure_factor(path, _NM_TO_ANGSTROM)
     raise FileNotFoundError(f"no SAXS data at {c_mM} mM ({w} mg/mL) with {treatment}")
+
+
+def digitized(protein, c_mM, series="experiment", source=None):
+    """Structure factor read back from a vector figure; see `hsy_saxs.digitize`.
+
+    Parameters
+    ----------
+    protein
+        ``"BPTI"``, ``"Mb"`` or ``"IFABP"``.
+    c_mM
+        Protein concentration as in Table 2.
+    series
+        ``"experiment"`` (SAXS, q < 2 nm⁻¹), ``"cgsb"`` (CGSB model without vdW
+        attraction, ε = 0.005 kT), ``"cgsb_eps0.05"`` (with it), ``"cgsb_fixed_charge"``
+        (BPTI, ε = 0.005 kT), ``"hsy"`` (the paper's HSY curve) or ``"hard_sphere"``.
+        Simulations cover q = 0.5-3 nm⁻¹.
+    source
+        ``"SI Fig. S1"``, ``"draft Fig. 4"`` or ``"draft Fig. 5"``; by default
+        the first in that order that has the curve.
+    """
+    curves = {}
+    for row in _rows(DIGITIZED / "structure_factors.csv", protein, c_mM, series):
+        curves.setdefault(row["source"], []).append(
+            (float(row["q_per_nm"]), float(row["S"]))
+        )
+    for name in (source,) if source else _SOURCES:
+        if name in curves:
+            q, s = np.array(curves[name]).T
+            return StructureFactor(q * _NM_TO_ANGSTROM, s)
+    raise KeyError(
+        f"no {series} curve for {protein} at {c_mM} mM in {source or _SOURCES}"
+    )
+
+
+def digitized_intensity(protein, c_mM=None, panel=None):
+    """Concentration-normalized SAXS intensity from draft Fig. 3.
+
+    Parameters
+    ----------
+    protein
+        ``"BPTI"``, ``"Mb"`` or ``"IFABP"``.
+    c_mM
+        Protein concentration as in Table 2, or None for the apparent form factor (AFF).
+    panel
+        ``"main"`` (linear, q ≤ 3 nm⁻¹), ``"inset"`` (log, to 3.6-4.6 nm⁻¹, ~0.2 %
+        precision) or None for the main panel extended by the inset beyond it.
+
+    Returns
+    -------
+    tuple of numpy.ndarray
+        q (Å⁻¹) and I(q)/C_P (arbitrary units per mM).
+    """
+    by_panel = {"main": [], "inset": []}
+    for row in _rows(
+        DIGITIZED / "intensities.csv", protein, c_mM, "experiment" if c_mM else "aff"
+    ):
+        by_panel[row["panel"]].append((float(row["q_per_nm"]), float(row["I_per_mM"])))
+    if panel:
+        points = by_panel[panel]
+    else:
+        q_main = max(q for q, _ in by_panel["main"])
+        points = by_panel["main"] + [p for p in by_panel["inset"] if p[0] > q_main]
+    if not points:
+        raise KeyError(f"no Fig. 3 curve for {protein} at {c_mM} mM")
+    q, i = np.array(points).T
+    return q * _NM_TO_ANGSTROM, i
+
+
+def _rows(path, protein, c_mM, series):
+    with path.open(encoding="utf-8") as f:
+        for row in csv.DictReader(f):
+            same_c = (
+                (not row["c_mM"])
+                if c_mM is None
+                else (bool(row["c_mM"]) and _close(float(row["c_mM"]), c_mM))
+            )
+            if row["protein"] == protein and row["series"] == series and same_c:
+                yield row
 
 
 def simulation(c_mM, cutoff=5, epsilon=0.05):

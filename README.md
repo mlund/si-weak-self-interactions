@@ -18,17 +18,24 @@ the publisher and on [figshare](https://figshare.com/articles/journal_contributi
 ## Contents
 
 - `data/raw/`: the experimental BPTI structure factors, the coarse-grained structures, the
-  Monte Carlo inputs and outputs, and the paper's tables as CSV. See [`data/raw/README.md`](data/raw/README.md)
-  for origin, formats, units and what was not preserved.
+  Monte Carlo inputs and outputs, the paper's tables as CSV, and curves read back from vector
+  figures (SI Fig. S1 and an early manuscript draft): Mb and IFABP S(q), SAXS intensities, and the
+  paper's CGSB results. See [`data/raw/README.md`](data/raw/README.md) for origin, formats, units
+  and what was not preserved.
+- `data/raw/draft-manuscript/jpcb2014-draft.pdf`: **an early, unreviewed draft of the paper**, made
+  before submission. It is not the published article; it is included only as the source of the
+  digitized curves.
 - `src/hsy_saxs/`: the Python code.
   - `hsy.py` gives S(q) of the hard-sphere Yukawa fluid in the MPB-RMSA (SI eqs S5–S42), with
     eq S11 screening from salt plus counterions.
   - `io.py` reads the data with q in Å⁻¹ and builds the paper's unfitted HSY sphere for each sample.
+  - `digitize.py` reads curves back from the vector figures of the SI and the draft.
 - `tests/`: pytest. The HSY code matches an independent Rust implementation
   ([duello](https://github.com/mlund/duello)) to 10⁻⁸ and reproduces the Percus–Yevick and
   linearized-MSA limits.
 - `notebooks/01-structure-factors.ipynb` makes the figures in `figures/`: BPTI as in the paper's
-  Fig. 6, and HSY for Mb and IFABP as in Fig. S1.
+  Fig. 6, Mb and IFABP as in Fig. S1, the intensities of Fig. 3 and the CGSB comparison of
+  Fig. 5.
 
 ## HSY equations
 
@@ -58,6 +65,16 @@ uv run jupyter lab      # open notebooks/01-structure-factors.ipynb
 ```
 
 `uv` installs the Python version in `.python-version` and the exact packages in `uv.lock`.
+
+To regenerate `data/raw/digitized/` from the published SI PDF (page S12) and the draft, and
+test it:
+
+``` bash
+uv run --group figure python -m hsy_saxs.digitize path/to/si.pdf
+HSY_SI_PDF=path/to/si.pdf uv run --group figure pytest
+```
+
+Without `HSY_SI_PDF`, the tests still check the rows taken from the draft.
 
 ## Licenses
 
